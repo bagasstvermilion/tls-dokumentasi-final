@@ -15,7 +15,7 @@
     #tabel-wh thead th { background-color: #176B87; color: white; }
     #tabel-wh thead th.col-dark { color: black; background-color: #d9d9d9; }
     #tabel-wh tbody tr:nth-child(even) { background-color: #f8f9fa; }
-    #tabel-wh tbody tr:hover { background-color: #e1f5fe; }
+    #tabel-wh tbody tr:hover { background-color: #ffecb3; }
 
     /* ── Buttons ── */
     .btn-submit { background-color: #28a745; color: white; padding: 6px 12px; border: none; cursor: pointer; font-weight: bold; border-radius: 4px; font-size: 12px; }
@@ -46,7 +46,7 @@
 <?php endif; ?>
 
 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #176B87; padding-bottom: 5px; margin-bottom: 10px;">
-    <h3 style="color: #176B87; margin: 0; font-size: 16px;">🏢 Control Panel Warehouse</h3>
+    <h3 style="color: #176B87; margin: 0; font-size: 16px;">🏢 Warehouse</h3>
 
     <div style="display: flex; align-items: center; gap: 8px;">
         <label style="font-weight: bold; font-size: 12px;">📅 Tanggal:</label>
@@ -60,6 +60,9 @@
         </select>
     </div>
 </div>
+<audio style="display:none;" id="audio_error" src="<?php echo base_url(); ?>assets/audio/negative_beeps-6008.mp3" controls="" controlslist="nodownload"></audio>
+    <audio style="display:none;" id="audio_sukses" src="<?php echo base_url(); ?>assets/audio/dad-says-ok-1-113120.mp3" controls="" controlslist="nodownload"></audio>
+    <audio style="display:none;" id="audio_sukses1" src="<?php echo base_url(); ?>assets/audio/female-thank-you.mp3" controls="" controlslist="nodownload"></audio>
 
 <div style="background:#fff; padding: 10px; border-radius: 6px; border: 1px solid #ddd;">
 
@@ -111,6 +114,22 @@
 </div>
 
 <script>
+
+function play_audio_error() {
+        var audio = document.getElementById("audio_error");
+        audio.play();
+    }
+
+    function play_audio_sukses() {
+        var audio = document.getElementById("audio_sukses");
+        audio.play();
+    }
+
+    function play_audio_sukses1() {
+        var audio = document.getElementById("audio_sukses1");
+        audio.play();
+    }
+
 /* ════════════════════════════════════════════════
    STATE & DATA LOAD
 ════════════════════════════════════════════════ */
@@ -118,6 +137,7 @@ let whAllRows   = [];
 let whFiltered  = [];
 let whEditMode  = false;
 let whDeleteMode = false;
+let remarkReadyMap = {};
 
 function loadWarehouseData(view_date) {
     document.getElementById('tabel-loading').style.display = 'block';
@@ -129,6 +149,7 @@ function loadWarehouseData(view_date) {
     .then(r => r.json())
     .then(data => {
         whAllRows = data;
+        remarkReadyMap = {};
         applySearch();
         document.getElementById('tabel-loading').style.display = 'none';
         document.getElementById('tabel-wh-wrap').style.opacity = '1';
@@ -139,6 +160,28 @@ function loadWarehouseData(view_date) {
         document.getElementById('tabel-wh-body').innerHTML = '<tr><td colspan="11" style="color:red;text-align:center;padding:20px;">Gagal memuat data.</td></tr>';
     });
 }
+
+function onStatusChange(truckId) {
+    const statusSelect = document.querySelector(`select[name="status_loading_${truckId}"]`);
+    if (!statusSelect) return;
+
+    const newStatus = statusSelect.value;
+    const prevStatus = statusSelect.dataset.prev || '';
+
+    if (remarkReadyMap[truckId] !== true) {
+        play_audio_error();
+        Swal.fire('Warning!', 'Isi keterangan Warehouse dulu, tekan Enter — baru pilih status', 'warning');
+        statusSelect.value = prevStatus;
+        const textarea = document.querySelector(`textarea[name="remarks_${truckId}"]`);
+        if (textarea) textarea.focus();
+        return;
+    }
+
+    applyStatusColor(statusSelect, newStatus);
+    executeAjaxUpdate({ truckId, status: newStatus });
+    remarkReadyMap[truckId] = false;
+}
+
 
 /* ════════════════════════════════════════════════
    CLIENT-SIDE SEARCH & RENDER
@@ -215,10 +258,10 @@ function renderTable() {
             <td class="col-dark" style="font-weight:bold;">${t.berat_material !== undefined ? t.berat_material : '-'}</td>
             
             <td>
-                <input type="number" name="loading_dock_${id}" value="${t.loading_dock || ''}" class="input-edit-mode" style="width:50px; background-color:white;" min="1" max="20" placeholder="-" ${lockAttr} onchange="saveDockOrStatusInstantly(${id})">
+                <input type="number" name="loading_dock_${id}" value="${t.loading_dock || ''}" class="input-edit-mode" style="width:50px; background-color:white;" min="1" max="7" placeholder="-" ${lockAttr} onchange="saveDockOrStatusInstantly(${id})">
             </td>
             <td>
-                <select name="status_loading_${id}" class="select-edit" style="width:90px; background-color:${bgStatus};" ${lockAttr} onchange="saveDockOrStatusInstantly(${id})">
+                <select name="status_loading_${id}" class="select-edit" style="width:90px; background-color:${bgStatus};" ${lockAttr} onchange="onStatusChange(${id})">
                     <option value="" ${(!t.status_loading || t.status_loading === '' || t.status_loading === null) ? 'selected' : ''}>—</option>
                     <option value="Waiting" ${t.status_loading === 'Waiting' ? 'selected' : ''}>Waiting</option>
                     <option value="Loading" ${t.status_loading === 'Loading' ? 'selected' : ''}>Loading</option>
@@ -253,24 +296,31 @@ let remarkTypingTimers = {};
 document.getElementById('tabelWarehouseForm').addEventListener('click', function(e) {
     if (e.target && e.target.classList.contains('btn-single-update')) {
         e.preventDefault();
-        
+
         const truckId = e.target.getAttribute('data-id');
-        const currentDock = document.querySelector(`input[name="loading_dock_${truckId}"]`).value;
-        const currentStatus = document.querySelector(`select[name="status_loading_${truckId}"]`).value;
-        const currentRemark = document.querySelector(`textarea[name="remarks_${truckId}"]`).value.trim();
-        
+        const dockInput = document.querySelector(`input[name="loading_dock_${truckId}"]`);
+        const statusSelect = document.querySelector(`select[name="status_loading_${truckId}"]`);
+        const textareaEl = document.querySelector(`textarea[name="remarks_${truckId}"]`);
+
+        const currentDock = dockInput ? dockInput.value.trim() : '';
+        const currentStatus = statusSelect ? statusSelect.value : '';
+        const currentRemark = textareaEl ? textareaEl.value.trim() : '';
+
         if (checkDoubleDock(truckId, currentDock, currentStatus)) {
             if (!confirm(`⚠️ PERINGATAN: Loading Dock "${currentDock}" sedang digunakan oleh truk lain!\n\nTetap gunakan dock ini?`)) {
                 return;
             }
         }
-        
-        const textareaEl = document.querySelector(`textarea[name="remarks_${truckId}"]`);
-        
-        // Simpan semua data baris tersebut secara manual
-        executeAjaxUpdate(truckId, currentDock, currentStatus, currentRemark !== '' ? currentRemark : null, textareaEl);
-        
-        // Feedback visual tombol loading sebentar
+
+        executeAjaxUpdate({
+            truckId,
+            status: currentStatus,
+            remark: currentRemark !== '' ? currentRemark : null,
+            dock: currentDock,
+            textareaEl,
+            onSuccess: () => { if (currentRemark !== '') remarkReadyMap[truckId] = true; }
+        });
+
         const originalText = e.target.textContent;
         e.target.textContent = '⏳...';
         e.target.disabled = true;
@@ -281,14 +331,46 @@ document.getElementById('tabelWarehouseForm').addEventListener('click', function
     }
 });
 
+function applyStatusColor(selectEl, status) {
+    let bg = '#ffffff';
+    if (status === 'Loading') bg = '#fff3cd';
+    else if (status === 'Finish') bg = '#d1fae5';
+    else if (status === 'Cancel') bg = '#f8d7da';
+    selectEl.style.backgroundColor = bg;
+}
+
+// Sinkronkan tampilan dock & status di baris tabel + data lokal (whAllRows)
+// setelah AJAX sukses/gagal, tanpa perlu re-render seluruh tabel (biar user
+// yang lagi ngetik di baris lain enggak keganggu).
+function updateDockCell(truckId, dock, status) {
+    const rec = whAllRows.find(r => String(r.id) === String(truckId));
+    if (rec) {
+        rec.loading_dock = dock;
+        rec.status_loading = status;
+    }
+
+    const dockInput = document.querySelector(`input[name="loading_dock_${truckId}"]`);
+    if (dockInput && document.activeElement !== dockInput) {
+        dockInput.value = dock || '';
+    }
+
+    const statusSelect = document.querySelector(`select[name="status_loading_${truckId}"]`);
+    if (statusSelect) {
+        statusSelect.value = status || '';
+        applyStatusColor(statusSelect, status || '');
+    }
+}
+
+
+
 // --- [B] OTOMATISASI OTOMATIS (BACKUP JIKA USER LUPA KLIK) ---
 
 // 1. Auto-save On Change untuk Dock & Status Loading
 function saveDockOrStatusInstantly(truckId) {
     const dockInput = document.querySelector(`input[name="loading_dock_${truckId}"]`);
     const statusSelect = document.querySelector(`select[name="status_loading_${truckId}"]`);
-    
-    const currentDock = dockInput ? dockInput.value : '';
+
+    const currentDock = dockInput ? dockInput.value.trim() : '';
     const currentStatus = statusSelect ? statusSelect.value : '';
 
     if (checkDoubleDock(truckId, currentDock, currentStatus)) {
@@ -298,16 +380,10 @@ function saveDockOrStatusInstantly(truckId) {
         }
     }
 
-    // Ganti warna background select secara real-time
-    if (statusSelect) {
-        if (currentStatus === 'Loading') statusSelect.style.backgroundColor = '#fff3cd';
-        else if (currentStatus === 'Finish') statusSelect.style.backgroundColor = '#d1fae5';
-        else if (currentStatus === 'Cancel') statusSelect.style.backgroundColor = '#f8d7da';
-        else statusSelect.style.backgroundColor = '#ffffff';
-    }
-
-    executeAjaxUpdate(truckId, currentDock, currentStatus, null);
+    // Ubah status hanya kalau memang sudah boleh (remark sudah dikirim) — dock saja tidak butuh gate ini.
+    executeAjaxUpdate({ truckId, status: currentStatus, dock: currentDock });
 }
+
 
 // 2. Handle key Enter (Simpan) & Shift+Enter (Baris baru) di Textarea Remark
 function handleRemarkKey(event, truckId) {
@@ -327,50 +403,81 @@ function resetRemarkIdleTimer(truckId) {
 
 // 4. Eksekusi Simpan Khusus Bagian Remark
 function saveRemarkInstantly(truckId) {
-    clearTimeout(remarkTypingTimers[truckId]); 
+    clearTimeout(remarkTypingTimers[truckId]);
     const textarea = document.querySelector(`textarea[name="remarks_${truckId}"]`);
     if (!textarea) return;
 
     const remarkValue = textarea.value.trim();
-    if (remarkValue === '') return; 
+    if (remarkValue === '') return;
 
-    executeAjaxUpdate(truckId, null, document.querySelector(`select[name="status_loading_${truckId}"]`).value, remarkValue, textarea);
+    const statusSelect = document.querySelector(`select[name="status_loading_${truckId}"]`);
+    const currentStatus = statusSelect ? statusSelect.value : '';
+
+    executeAjaxUpdate({
+        truckId,
+        status: currentStatus,
+        remark: remarkValue,
+        textareaEl: textarea,
+        onSuccess: () => { remarkReadyMap[truckId] = true; }
+    });
 }
 
 // --- [C] FUNGSI UTAMA AJAX SEND ---
-function executeAjaxUpdate(truckId, dock, status, remark, textareaEl = null) {
+function executeAjaxUpdate({ truckId, status = null, remark = null, dock = null, textareaEl = null, onSuccess = null }) {
     const csrfName = '<?= $this->security->get_csrf_token_name(); ?>';
     const csrfHash = '<?= $this->security->get_csrf_hash(); ?>';
 
     const formData = new FormData();
     formData.append(csrfName, csrfHash);
     formData.append('truck_id', truckId);
-    formData.append('status_loading', status);
-    if (dock !== null) formData.append('loading_dock', dock);
+    if (status !== null) formData.append('status_loading', status);
     if (remark !== null) formData.append('remarks', remark);
+    if (dock !== null) formData.append('loading_dock', dock);
 
     fetch('<?= base_url('index.php/warehouse/ajax_update_truck_wh') ?>', {
-        method: 'POST',
-        body: formData,
-        headers: { "X-Requested-With": "XMLHttpRequest" }
-    })
-    .then(r => r.json())
-    .then(res => {
-        if (res.status === 'success') {
-            console.log(`Data armada ID ${truckId} berhasil tersimpan (Auto/Manual).`);
-            if (remark !== null && res.new_remarks_html) {
-                const logBox = document.getElementById(`remark_log_${truckId}`);
-                if (logBox) logBox.innerHTML = res.new_remarks_html;
-                if (textareaEl) textareaEl.value = ''; 
+            method: 'POST',
+            body: formData,
+            headers: { "X-Requested-With": "XMLHttpRequest" }
+        })
+        .then(r => r.json())
+        .then(res => {
+            const statusSelect = document.querySelector(`select[name="status_loading_${truckId}"]`);
+            const dockInput = document.querySelector(`input[name="loading_dock_${truckId}"]`);
+
+            if (res.status === 'success') {
+                if (typeof onSuccess === 'function') onSuccess();
+                console.log(`Data armada ID ${truckId} berhasil tersimpan (Auto/Manual).`);
+
+                updateDockCell(truckId, res.loading_dock, res.status_loading);
+                if (statusSelect) statusSelect.dataset.prev = res.status_loading || '';
+
+                if (remark !== null && res.new_remarks_html) {
+                    const logBox = document.getElementById(`remark_log_${truckId}`);
+                    if (logBox) logBox.innerHTML = res.new_remarks_html;
+                    if (textareaEl) textareaEl.value = '';
+                }
+            } else {
+                console.error('Gagal menyimpan: ' + res.message);
+                if (statusSelect && res.status_loading !== undefined) {
+                    statusSelect.value = res.status_loading || '';
+                    statusSelect.dataset.prev = res.status_loading || '';
+                    applyStatusColor(statusSelect, statusSelect.value);
+                }
+                if (dockInput && res.loading_dock !== undefined) {
+                    dockInput.value = res.loading_dock || '';
+                }
+                if (res.status_loading !== undefined) {
+                    updateDockCell(truckId, res.loading_dock, res.status_loading);
+                }
+                play_audio_error();
+                Swal.fire('Warning!', res.message, 'warning');
             }
-        } else {
-            console.error('Gagal menyimpan: ' + res.message);
-        }
-    })
-    .catch(err => {
-        console.error('Terjadi error jaringan / CSRF expired:', err);
-    });
+        })
+        .catch(err => {
+            console.error('Terjadi error jaringan / CSRF expired:', err);
+        });
 }
+
 
 /* ════════════════════════════════════════════════
    MODE MASSAL & CHECK DOUBLE DOCK
@@ -426,8 +533,17 @@ function checkDoubleDock(currentTruckId = null, currentDockValue = null, current
     return hasDuplicate;
 }
 
+// document.getElementById('view_date_select').addEventListener('change', function() {
+//     loadWarehouseData(this.value);
+// });
+
 document.getElementById('view_date_select').addEventListener('change', function() {
-    loadWarehouseData(this.value);
+    const tgl = this.value;
+        loadWarehouseData(tgl);
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('view_date', tgl);
+        history.pushState({}, '', url);
 });
 
 document.addEventListener("DOMContentLoaded", function() {

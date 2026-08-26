@@ -66,15 +66,7 @@
                         <div class="col-lg-4">
                             <label class="col-form-label">Department</label>
                             <select name="iddept" id="iddept" class="form-control form-control-sm">
-                                <?php
-                                $sql = "SELECT * from department d";
-                                $rs = $this->db->query($sql);
-                                if ($rs->num_rows() > 0) {
-                                    foreach ($rs->result_array() as $row) {
-                                ?>
-                                        <option value="<?php echo $row["id"]; ?>"><?php echo $row["name"]; ?></option>
-                                <?php }
-                                } ?>
+                                
                             </select>
                         </div>
                     </div>

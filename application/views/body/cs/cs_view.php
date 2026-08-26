@@ -89,7 +89,7 @@
                             <table id="tabel1" class="table table-striped table-bordered table-responsive-md table-hover" style="font-size: 14px">
                                 <thead>
                                     <th class="text-center">No</th><!-- width="5%" -->
-                                    <th class="text-center">Tanggal Jadwal</th>
+                                    <th class="text-center">Tanggal</th>
                                     <th class="text-center">Tiket</th>
                                     <th class="text-center">Antrian</th>
                                     <th class="text-center">No Polisi</th>
@@ -240,22 +240,49 @@
                     exportOptions: {
                         //columns: ':visible:not(:first-child)' /* print kolom tertentu saja */
                         stripHtml: true,
-                        columns: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+                        columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
                     }
                 },
                 {
                     extend: 'excel',
                     autoFilter: true,
-                    text: '<i class="fas fa-file-excel"></i> ',
+                    text: '<i class="fas fa-file-excel"></i>',
                     titleAttr: 'Export to Excel',
                     className: 'btn',
                     messageTop: vJudulForm,
                     title: null,
+
                     exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5, 6, 7, 8]
-                        //columns: ':visible:not(:last-child)',
-                        /* print kolom tertentu saja */
-                        /*modifier: { page: 'current' }*/ //to save only the data shown on the current DataTable page
+                        columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+                        format: {
+                            body: function(data, row, column, node) {
+
+                                // Bersihkan HTML pada kolom C (2) dan M (12)
+                                if (column === 2 || column === 12) {
+                                    return $('<div>').html(data).text();
+                                }
+
+                                // Kolom N dan O: ubah <br> menjadi line break Excel
+                                if (column === 13 || column === 14) {
+                                    return $('<div>')
+                                        .html(data.replace(/<br\s*\/?>/gi, '\n'))
+                                        .text();
+                                }
+
+                                // Kolom lainnya: hapus HTML
+                                return $('<div>').html(data).text();
+                            }
+                        }
+                    },
+
+                    customize: function(xlsx) {
+                        var sheet = xlsx.xl.worksheets['sheet1.xml'];
+
+                        // Kolom N
+                        $('row c[r^="N"]', sheet).attr('s', '55');
+
+                        // Kolom O
+                        $('row c[r^="O"]', sheet).attr('s', '55');
                     }
                 },
                 {
@@ -324,7 +351,7 @@
                     searchable: false,
                     sortable: false
                 }, {
-                    data: 'tanggal_jadwal',
+                    data: 'tanggal_timbang1',
                     'className': 'text-center'
                 },
                 {
@@ -638,7 +665,7 @@
         $('#modal-form #tanggal_jadwal').val(tanggal_jadwal);
         $('#modal-form #no_polisi').val(no_polisi);
 
-        getDtTable2(tanggal_jadwal, no_antrean);
+        getDtTable2(trans_no, no_antrean);
 
         //$('#modal-form form')[0].reset();
         //$('#modal-form form').attr('action', url);

@@ -1,0 +1,26 @@
+{
+  "name": "papertechtls",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "cy:open": "cypress open",
+    "cy:run": "cypress run",
+    "test": "cypress run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bagasstvermilion/papertechtls-development.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/bagasstvermilion/papertechtls-development/issues"
+  },
+  "homepage": "https://github.com/bagasstvermilion/papertechtls-development#readme",
+  "devDependencies": {
+    "cypress": "^15.19.0"
+  }
+}

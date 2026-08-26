@@ -11,3 +11,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |	https://codeigniter.com/userguide3/general/hooks.html
 |
 */
+
+$hook['post_controller_constructor'][] = array(
+	'function' => 'relax_sql_mode',
+	'filename' => 'relax_sql_mode.php',
+	'filepath' => 'hooks',
+);

@@ -64,8 +64,7 @@ class Login extends CI_Controller
             }
         } else {
             $this->session->set_flashdata("msg", "<div class='alert bg-danger' role='alert'>
-			    <a href='#' class='close' data-dismiss='alert' aria-label='close'>&times;</a>
-			    <span style='color:white;'>Wrong username / password.</span>
+			    <span style='color: red;'>Username atau Password salah.</span>
 			    </div>");
             redirect('login');
         }
@@ -83,8 +82,7 @@ class Login extends CI_Controller
     {
         if (!$this->session->userdata('username')) {
             $this->session->set_flashdata("msg", "<div class='alert bg-danger' role='alert'>
-			    <a href='#' class='close' data-dismiss='alert' aria-label='close'>&times;</a>
-			    <span style='color:white;'>Please login first.</span>
+			    <span style='color:red;'>Please login first.</span>
 			    </div>");
             redirect('login');
         }
@@ -176,14 +174,14 @@ class Login extends CI_Controller
 
         if (!$this->session->userdata('username')) {
             $this->session->set_flashdata("msg", "<div class='alert bg-danger' role='alert'>
-			    <a href='#' class='close' data-dismiss='alert' aria-label='close'>&times;</a>
-			    <span style='color:white;'>Please login first.</span>
+			    <span style='color:red;'>Please login first.</span>
 			    </div>");
             redirect('login');
         }
 
-        $queryBuilder = $this->db->select('*, (SELECT name as dept from department d where d.id=cast(users.iddept as integer)), (SELECT name as doctype from doctype d2 where d2.id=users.iddoc)')
-            ->from('users');
+        $queryBuilder = $this->db->select('*')
+    ->from('users')
+    ->where('isactive', 'yes');
         //->where('nama<>""');
         //->join('product p', 'c.id=p.category_id');
         //->group_by(array('p.id'));

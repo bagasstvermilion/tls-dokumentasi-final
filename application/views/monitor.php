@@ -11,6 +11,8 @@
             background-color: #0b1c2c;
             color: white;
             padding: 20px;
+            /* Ruang bawah agar tabel tidak tertimpa label Live Sync yang di-fix */
+            padding-bottom: 80px;
             text-align: center;
         }
 
@@ -69,16 +71,30 @@
             font-weight: bold;
         }
 
-/* Efek Transisi Fade pada Tabel */
-#tableBody {
-    transition: opacity 0.25s ease-in-out;
-    opacity: 1;
-}
+        /* Efek Transisi Fade pada Tabel */
+        #tableBody {
+            transition: opacity 0.25s ease-in-out;
+            opacity: 1;
+        }
 
-/* Class saat transisi menghilang */
-.fade-out {
-    opacity: 0 !important;
-}
+        /* Class saat transisi menghilang */
+        .fade-out {
+            opacity: 0 !important;
+        }
+
+        /* Label Live Sync dipaku di bawah layar agar tidak naik-turun
+   mengikuti jumlah baris tabel yang berubah tiap ganti halaman */
+        #liveSyncInfo {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            margin: 0;
+            padding: 40px 20px;
+            color: #7f8c8d;
+            background-color: #0b1c2c;
+            text-align: center;
+        }
     </style>
 </head>
 
@@ -89,121 +105,127 @@
     <table>
         <thead>
             <tr>
-                <th>No Loading Dock</th>
+                <th>No. Dock</th>
                 <th style="display: none;">Kedatangan</th>
-                <th>Nama Sopir</th>
-                <th>No. Pol. Truck</th>
+                <th>Driver</th>
+                <th>No. Kendaraan</th>
                 <th>Status</th>
+
             </tr>
         </thead>
         <tbody id="tableBody">
         </tbody>
     </table>
 
-    <p style="margin-top: 30px; color: #7f8c8d;">🔴 Live Sync: Data diperbarui otomatis.</p>
+    <p id="liveSyncInfo">🔴 Data diperbaharui otomatis.</p>
 
     <script>
         // State global
-let allTruckData = [];
-let currentPage = 0;
-const rowsPerPage = 3; 
-const pageSwitchInterval = 5000; // Ganti halaman tiap 5 detik
+        let allTruckData = [];
+        let currentPage = 0;
+        const rowsPerPage = 6;
+        const pageSwitchInterval = 5000; // Ganti halaman tiap 5 detik
 
-// 1. Ambil data dari backend di latar belakang (Setiap 3 detik)
-function fetchLiveMonitor() {
-    fetch('<?= base_url('index.php/monitor/data') ?>', {
-        headers: {
-            "X-Requested-With": "XMLHttpRequest"
+        // 1. Ambil data dari backend di latar belakang (Setiap 3 detik)
+        function fetchLiveMonitor() {
+            fetch('<?= base_url('index.php/monitor/data') ?>', {
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    // Cek apakah data benar-benar berubah? Jika sama, jangan render ulang agar tidak ngeblink
+                    if (JSON.stringify(allTruckData) !== JSON.stringify(data)) {
+                        allTruckData = data;
+
+                        // Validasi jika jumlah data berkurang agar page tidak overheat
+                        const maxPage = Math.ceil(allTruckData.length / rowsPerPage) - 1;
+                        if (currentPage > maxPage) {
+                            currentPage = 0;
+                        }
+
+                        // Render pertama kali atau saat ada perubahan data nyata dari database
+                        renderTable(false);
+                    }
+                })
+                .catch(error => console.error("Gagal menarik data:", error));
         }
-    })
-    .then(response => response.json())
-    .then(data => {
-        // Cek apakah data benar-benar berubah? Jika sama, jangan render ulang agar tidak ngeblink
-        if (JSON.stringify(allTruckData) !== JSON.stringify(data)) {
-            allTruckData = data;
-            
-            // Validasi jika jumlah data berkurang agar page tidak overheat
-            const maxPage = Math.ceil(allTruckData.length / rowsPerPage) - 1;
-            if (currentPage > maxPage) {
-                currentPage = 0;
+
+        // 2. Fungsi Render Tabel dengan parameter Kendali Animasi (withAnimation)
+        function renderTable(withAnimation = true) {
+            const tbody = document.getElementById('tableBody');
+
+            // Jika butuh animasi (saat pindah halaman), jalankan efek fade
+            if (withAnimation) {
+                tbody.classList.add('fade-out');
+
+                // Tunggu fade out selesai (250ms), baru ganti datanya
+                setTimeout(() => {
+                    executeRender(tbody);
+                    tbody.classList.remove('fade-out'); // Fade In kembali
+                }, 250);
+            } else {
+                // Jika hanya sinkronisasi data background biasa, langsung ganti tanpa kedipan animasi
+                executeRender(tbody);
             }
-            
-            // Render pertama kali atau saat ada perubahan data nyata dari database
-            renderTable(false); 
         }
-    })
-    .catch(error => console.error("Gagal menarik data:", error));
-}
 
-// 2. Fungsi Render Tabel dengan parameter Kendali Animasi (withAnimation)
-function renderTable(withAnimation = true) {
-    const tbody = document.getElementById('tableBody');
+        // Manipulasi DOM murni dipisahkan agar bisa dikontrol oleh fungsi render di atas
+        function executeRender(tbody) {
+            tbody.innerHTML = '';
 
-    // Jika butuh animasi (saat pindah halaman), jalankan efek fade
-    if (withAnimation) {
-        tbody.classList.add('fade-out');
-        
-        // Tunggu fade out selesai (250ms), baru ganti datanya
-        setTimeout(() => {
-            executeRender(tbody);
-            tbody.classList.remove('fade-out'); // Fade In kembali
-        }, 250);
-    } else {
-        // Jika hanya sinkronisasi data background biasa, langsung ganti tanpa kedipan animasi
-        executeRender(tbody);
-    }
-}
+            if (allTruckData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="color: #7f8c8d; padding: 40px;">Tidak ada antrean saat ini</td></tr>`;
+                return;
+            }
 
-// Manipulasi DOM murni dipisahkan agar bisa dikontrol oleh fungsi render di atas
-function executeRender(tbody) {
-    tbody.innerHTML = ''; 
+            const startIndex = currentPage * rowsPerPage;
+            const endIndex = startIndex + rowsPerPage;
+            const pageData = allTruckData.slice(startIndex, endIndex);
 
-    if (allTruckData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color: #7f8c8d; padding: 40px;">Tidak ada antrean saat ini</td></tr>`;
-        return;
-    }
+            const statusIcons = {
+                'Loading': '<img src="<?php echo base_url(); ?>/assets/images/truck01-ezgif.com-remove-background.gif" height="60" width="60"><br>LOADING',
+                'Finish': '<img src="<?php echo base_url(); ?>/assets/images/15309661-ezgif.com-remove-background.gif" height="60" width="60"><br>FINISH LOADING',
+                'Cancel': '<i class="fa fa-times-circle text-danger" style="font-size:24px"></i><br>Cancel'
+            };
 
-    const startIndex = currentPage * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const pageData = allTruckData.slice(startIndex, endIndex);
+            pageData.forEach(row => {
+                let statusClass = '';
+                const displayStatus = row.status ? row.status.trim() : 'WAITING';
 
-    pageData.forEach(row => {
-        let statusClass = '';
-        const displayStatus = row.status ? row.status.trim() : 'WAITING'; 
+                if (displayStatus === 'Loading') statusClass = 'status-loading';
+                else if (displayStatus === 'Finish') statusClass = 'status-finish';
+                else if (displayStatus === 'Cancel') statusClass = 'status-cancel';
+                else statusClass = 'status-loading';
 
-        if (displayStatus === 'Loading') statusClass = 'status-loading';
-        else if (displayStatus === 'Finish') statusClass = 'status-finish';
-        else if (displayStatus === 'Cancel') statusClass = 'status-cancel';
-        else statusClass = 'status-loading'; 
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
             <td style="font-size: 1.5em; font-weight: bold; color: #3498db;">${row.dock || '-'}</td>
             <td style="display: none;" data-kedatangan="${row.kedatangan}">${row.kedatangan}</td>
             <td class="text-bold">${row.sopir || '-'}</td>
             <td class="text-bold">${row.plat}</td>
-            <td class="${statusClass}">${displayStatus.toUpperCase()}</td>
-        `;
-        tbody.appendChild(tr);
-    });
-}
+            <td class="${statusClass}">${statusIcons[displayStatus]}`;
+                tbody.appendChild(tr);
+            });
+        } //<br>${displayStatus.toUpperCase()}</td>
 
-// 3. Loop Interval Khusus Pindah Halaman Otomatis (Hanya ini yang memicu Animasi)
-setInterval(() => {
-    if (allTruckData.length > 0) {
-        const totalPages = Math.ceil(allTruckData.length / rowsPerPage);
-        
-        // Hanya pindah halaman jika total halaman lebih dari 1
-        if (totalPages > 1) {
-            currentPage = (currentPage + 1) % totalPages; 
-            renderTable(true); // <--- TRUE: Picu transisi fade yang smooth saat ganti page
-        }
-    }
-}, pageSwitchInterval);
+        // 3. Loop Interval Khusus Pindah Halaman Otomatis (Hanya ini yang memicu Animasi)
+        setInterval(() => {
+            if (allTruckData.length > 0) {
+                const totalPages = Math.ceil(allTruckData.length / rowsPerPage);
 
-// Eksekusi Awal saat TV menyala
-fetchLiveMonitor();
-setInterval(fetchLiveMonitor, 3000); // Cek update data ke DB tiap 3 detik secara silent
+                // Hanya pindah halaman jika total halaman lebih dari 1
+                if (totalPages > 1) {
+                    currentPage = (currentPage + 1) % totalPages;
+                    renderTable(true); // <--- TRUE: Picu transisi fade yang smooth saat ganti page
+                }
+            }
+        }, pageSwitchInterval);
+
+        // Eksekusi Awal saat TV menyala
+        fetchLiveMonitor();
+        setInterval(fetchLiveMonitor, 3000); // Cek update data ke DB tiap 3 detik secara silent
     </script>
 </body>
 

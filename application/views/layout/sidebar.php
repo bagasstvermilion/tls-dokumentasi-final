@@ -99,7 +99,7 @@
            <li class="nav-item">
              <a href="<?php echo base_url(); ?>index.php/cs/cs_upload_frm" class="nav-link">
                <i data-lucide="file-up"></i>
-               <p>CS Upload</p>
+               <p>Delivery List</p>
              </a>
            </li>
            <li class="nav-item">

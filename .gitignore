@@ -31,3 +31,10 @@ user_guide_src/cilexer/pycilexer.egg-info/*
 /tests/tests/
 /tests/results/
 uplod/excel/*.txt
+
+# Node / Cypress
+#-------------------------
+/node_modules/
+/cypress/screenshots/
+/cypress/videos/
+/cypress/downloads/

@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>Login | Sonoco E-Logbook</title>
+    <title>TLS Login</title>
     <style>
         body {
             background-color: #f8f9fc;
@@ -58,6 +58,7 @@
 
 
 
+        <?php echo $this->session->flashdata('msg'); ?>
 
         <form action="<?php echo base_url(); ?>index.php/login/prslogin" method="post">
             <input type="hidden" name="csrf_token" value="Ijg1NWY1ZWM0NDRjNjRkY2RiYzUyM2MzMzA5MDc5ZDQxMGIxYmVmYjci.aifTzA.JdQizMXIXph5Ke47MGygcoNAGOs">

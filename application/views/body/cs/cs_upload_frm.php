@@ -1,10 +1,28 @@
+<style type="text/css">
+    table#tabel1.dataTable tbody tr:hover {
+        background-color: #ffa;
+    }
+
+    table#tabel1.dataTable tbody tr:hover>.sorting_1 {
+        background-color: #ffa;
+    }
+
+    table#tabel2.dataTable tbody tr:hover {
+        background-color: #ffa;
+    }
+
+    table#tabel2.dataTable tbody tr:hover>.sorting_1 {
+        background-color: #ffa;
+    }
+</style>
+
 <section class="content">
 
     <div class="row">
         <div class="col-lg-12">
             <div class="card">
                 <div class="card-header">
-                    <h3 class="card-title"><span id="vJudulForm1"><b>CS Upload</b></span></h3>
+                    <h3 class="card-title"><span id="vJudulForm1"><b>Delivery List</b></span></h3>
                     <div class="card-tools">
                         <!-- Buttons, labels, and many other things can be placed here! -->
                         <!-- Here is a label for example -->
@@ -80,47 +98,99 @@
                         <div class="col-md-12">&nbsp;</div>
                     </div>
 
+                    <div class="row" id="row_pesan"><!-- <div class="row mb-2"> -->
+                        <div class="col-12">
+                            <?php if ($this->session->flashdata('msg')) :
+                                echo $this->session->flashdata('msg');
+                            endif; ?>
+                        </div>
+                    </div>
+
                     <div class="row">
-                        <div class="col-md-8">
-                            <div class="mb-2">
-                                <!-- Menampilkan flashh data (pesan saat data berhasil disimpan)-->
-                                <?php if ($this->session->flashdata('msg')) :
-                                    echo $this->session->flashdata('msg');
-                                endif; ?>
-                            </div>
+                        <!-- Bagian Kiri: Filter Tanggal -->
+                        <div class="col-md-7" style="background-color: ;">
+                            <!-- Gunakan row untuk membuat layout grid normal -->
+                            <div class="row">
+
+                                <!-- Item 1: From Date -->
+                                <div class="col-md-3">
+                                    <label class="col-form-label">Plan Delivery From</label>
+                                    <div class="input-group">
+                                        <input id="txtCari1" name="txtCari1" required readonly type="text" autocomplete="off"
+                                            data-target="#txtCari1" data-toggle="datetimepicker"
+                                            class="form-control datetimepicker-input form-control-sm" />
+                                        <div class="input-group-append" data-target="#txtCari1" data-toggle="datetimepicker">
+                                            <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Item 2: To Date -->
+                                <div class="col-md-2">
+                                    <label class="col-form-label">To</label>
+                                    <div class="input-group">
+                                        <input id="txtCari2" name="txtCari2" required readonly type="text" autocomplete="off"
+                                            data-target="#txtCari2" data-toggle="datetimepicker"
+                                            class="form-control datetimepicker-input form-control-sm" />
+                                        <div class="input-group-append" data-target="#txtCari2" data-toggle="datetimepicker">
+                                            <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Item 2: To Date -->
+                                <div class="col-md-1">
+                                    <label class="col-form-label">&nbsp;</label>
+                                    <select name="txtCari4" id="txtCari4" class="form-control form-control-sm">
+                                        <option value="or">Or</option>
+                                        <option value="and">And</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <label class="col-form-label">Status</label>
+                                    <select name="txtCari3" id="txtCari3" class="form-control form-control-sm">
+                                        <option value="">All</option>
+                                        <option value="Waiting">Waiting</option>
+                                        <option value="Loading">Loading</option>
+                                        <option value="Finish_Loading">Finish Loading</option>
+                                        <option value="Done">Done</option>
+                                    </select>
+                                </div>
+
+                                <!-- Item 3: Tombol -->
+                                <div class="col-md-1">
+                                    <!-- Label kosong agar sejajar dengan input di atasnya -->
+                                    <label class="col-form-label">&nbsp;</label>
+                                    <div class="input-group">
+                                        <button onclick="getDtTable();" type="button" class="btn btn-warning btn-sm w-100">
+                                            <i class="fa fa-search" title="View"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                            </div> <!-- End Row Filter -->
+                        </div>
+
+                        <!-- Bagian Kanan: Upload -->
+                        <div class="col-md-5" style="background-color: ;">
+                            <!-- Flash Data -->
+                            <!-- <div class="row">
+                                <div class="col-12">
+                                    <?php if ($this->session->flashdata('msg')) :
+                                        echo $this->session->flashdata('msg');
+                                    endif; ?>
+                                </div>
+                            </div> -->
 
                             <form action="<?php echo base_url(); ?>index.php/cs/cs_upload" id="frm1" method="post" enctype="multipart/form-data" accept-charset="utf-8">
 
-                                <!-- <div class="form-group row">
-                                    <label class="col-sm-2 col-form-label">Job Code</label>
-                                    <div class="col-sm-10">
-
-                                        <select name="impcode" id="impcode" class="form-control" required>
-                                            <option value="" selected disabled > - SELECT IMPCODE - </option>
-                                            
-                                        </select>
-
-                                    </div>
-                                </div> -->
-
-                                <!--  <div class="form-group row">
-                                    <label class="col-sm-2 col-form-label">Job Type</label>
-                                    <div class="col-sm-10">
-
-                                        <select name="jobtype" id="jobtype" class="form-control">
-                                            <option value="OKA">OKA</option>
-                                            <option value="OT">OT</option>
-                                        </select>
-
-                                    </div>
-                                </div> -->
-
                                 <div class="form-group row" id="row_file_upload">
-                                    <!-- Label memakan 2 dari 12 kolom -->
-                                    <label for="file" class="col-sm-2 col-form-label">CS File Upload</label>
+                                    <!-- Label -->
+                                    <label for="file" class="col-sm-3 col-form-label">Delivery List</label>
 
-                                    <!-- Sisa 10 kolom untuk input dan tombol -->
-                                    <div class="col-sm-10">
+                                    <!-- Input Area -->
+                                    <div class="col-12">
                                         <div class="input-group">
                                             <!-- Input File -->
                                             <input type="file" class="form-control" id="file" name="file" accept=".csv,.xls,.xlsx" required="">
@@ -133,63 +203,19 @@
 
                                         <!-- Pesan teks tetap rapi di bawah input group -->
                                         <small class="form-text text-muted">File type: csv, xls, xlsx</small>
-                                        <small class="text-danger d-block">
-                                            <?php echo form_error('FileUpload') ?>
-                                        </small>
+                                        <small class="text-danger d-block"></small>
                                     </div>
                                 </div>
 
-
-                                <!-- <div class="form-group row" id="row_file_upload">
-                                    <label for="Nama" class="col-sm-2 col-form-label">Invoice Rack</label>
-                                    <div class="col-sm-10">
-                                        <input type="text" class="form-control" id="invoiceno_rack" name="invoiceno_rack" required>
-                                    </div>
-                                </div> -->
-
-                                <!-- <div class="form-group row">
-                                    <div class="col-sm-10 offset-md-2">
-                                        <button id="btn1" type="submit" class="btn btn-warning">Upload</button>
-                                    </div>
-                                </div> -->
-
-                                <div class="row" id="row_spinner" style="display:none;">
-                                    <div class="col-md-12">
-                                        <div align="center">
-                                            <img class="img-responsive" width="100" height="100" src="<?php echo base_url(); ?>assets/images/loading-45.gif" alt="Spinner .gif">
-                                        </div>
-                                    </div>
-                                </div>
                             </form>
-                        </div>
-                    </div>
 
-
-                    <div class="row">
-                        <div class="col-lg-2" style="display:;">
-                            <label class="col-form-label">Upload History From</label>
-                            <div class="input-group">
-                                <input id="txtCari1" name="txtCari1" required readonly type="text" autocomplete="off" data-target="#txtCari1" data-toggle="datetimepicker" class="form-control datetimepicker-input form-control-sm" />
-
-                                <div class="input-group-append" data-target="#txtCari1" data-toggle="datetimepicker">
-                                    <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                            <div class="row" id="row_spinner" style="display:none;">
+                                <div class="col-12">
+                                    <div align="center">
+                                        Uploading please wait..
+                                        <img class="img-responsive" width="100" height="100" src="<?php echo base_url(); ?>assets/images/loading-45.gif" alt="Spinner .gif">
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-2" style="display:;">
-                            <label class="col-form-label">To</label>
-                            <div class="input-group">
-                                <input id="txtCari2" name="txtCari2" required readonly type="text" autocomplete="off" data-target="#txtCari2" data-toggle="datetimepicker" class="form-control datetimepicker-input form-control-sm" />
-
-                                <div class="input-group-append" data-target="#txtCari2" data-toggle="datetimepicker">
-                                    <div class="input-group-text"><i class="fa fa-calendar"></i></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-1">
-                            <label class="col-form-label">&nbsp;</label>
-                            <div class="input-group">
-                                <button style="display:;" onclick="getDtTable();" type="button" class="btn btn-warning btn-sm"><i class="fa fa-search"></i> View</button>
                             </div>
                         </div>
                     </div>
@@ -200,11 +226,18 @@
                             <table id="tabel1" class="table table-striped table-bordered table-responsive-md table-hover" style="font-size: 14px;">
                                 <thead>
                                     <th class="text-center">No</th><!-- width="5%" -->
-                                    <th class="text-center" title="CS Loading Plan Date">Plan Date</th>
-                                    <th class="text-center">File Name</th>
-                                    <!-- <th class="text-center">Row Data</th> -->
-                                    <th class="text-center">Upload By</th>
+                                    <th class="text-center" title="Delivery Plan Date">Plan Delivery</th>
+                                    <th class="text-center">Unique Code</th>
+                                    <th class="text-center">Customer</th>
                                     <th class="text-center">Upload At</th>
+                                    <th class="text-center">Upload By</th>
+                                    <th class="text-center">Filename</th>
+                                    <th class="text-center">Status</th>
+                                    <th class="text-center">Tiket</th>
+                                    <th class="text-center">No. Pol</th>
+                                    <th class="text-center">Loading</th>
+                                    <th class="text-center">Finish Loading</th>
+                                    <th class="text-center">Done At</th>
                                 </thead>
 
                             </table>
@@ -307,15 +340,21 @@
 
     function getDtTable() {
 
+        $("#row_pesan").css({
+            "display": "none"
+        });
+
         //akalin uri segment ci biar terima parameter kosong di sql
         $('#txtCari1').val().length > 0 ? param1 = $('#txtCari1').val() : param1 = "_BLANK_";
         $('#txtCari2').val().length > 0 ? param2 = $('#txtCari2').val() : param2 = "_BLANK_";
+        $('#txtCari3').find(":selected").val().length > 0 ? param3 = $('#txtCari3').find(":selected").val() : param3 = "_BLANK_";
+        $('#txtCari4').find(":selected").val().length > 0 ? param4 = $('#txtCari4').find(":selected").val() : param3 = "_BLANK_";
         //$('#txtCari1').find(":selected").val().length > 0 ? param1 = $('#txtCari1').find(":selected").val() : param1 = "_BLANK_";
         //$('#txtCari2').find(":selected").val().length > 0 ? param2 = $('#txtCari2').find(":selected").val() : param2 = "_BLANK_";
 
         dataUrl1 = '<?php echo base_url(); ?>index.php/cs/cs_upload_history_data';
-        dataUrl = dataUrl1 + "/" + param1 + "/" + param2; // + "/" + param3;
-        //console.log(dataUrl);
+        dataUrl = dataUrl1 + "/" + param1 + "/" + param2 + "/" + param3 + "/" + param4;
+        console.log(dataUrl);
         dtTable.ajax.url(dataUrl).load();
     }
 
@@ -444,31 +483,55 @@
                     sortable: false
                 },
                 {
-                    data: 'plandate',
+                    data: 'cs_plandate',
                     'className': 'text-center'
                 },
                 {
-                    data: 'filename',
-                    'className': 'text-left'
-                },
-                /* {
-                    data: 'jmlrowdata',
+                    data: 'kode_unik',
                     'className': 'text-center'
-                }, */
+                },
                 {
-                    data: 'upload_by',
+                    data: 'nama_customer',
                     'className': 'text-left'
                 },
                 {
                     data: 'upload_at',
                     'className': 'text-center'
                 },
-                <?php if ($this->session->userdata('isadmin') == 'yes' || $this->session->userdata('ishod') == 'yes') { ?>
-                    /*{
-                                         data: 'created_by',
-                                        'className': 'text-left'
-                                      }, */
-                <?php } ?>
+                {
+                    data: 'upload_by',
+                    'className': 'text-left'
+                },
+                {
+                    data: 'filename',
+                    'className': 'text-left'
+                },
+                {
+                    data: 'loading_status',
+                    'className': 'text-center'
+                },
+                {
+                    data: 'no_ticket',
+                    'className': 'text-center'
+                },
+                {
+                    data: 'no_polisi',
+                    'className': 'text-center'
+                },
+                {
+                    data: 'loading_at',
+                    'className': 'text-center'
+                },
+                {
+                    data: 'finish_loading_at',
+                    'className': 'text-center'
+                },
+                {
+                    data: 'done_at',
+                    'className': 'text-center'
+                },
+                <?php if ($this->session->userdata('isadmin') == 'yes' || $this->session->userdata('ishod') == 'yes') {
+                } ?>
             ]
         });
     });

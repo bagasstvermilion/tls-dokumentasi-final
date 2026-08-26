@@ -261,7 +261,8 @@
 
         $(document).ready(function() {
             //$('.sidebar-toggle').click(); //lipat side bar menu
-            //$('#btnNavLink').click(); //auto lipat side bar menu OK
+            $('#btnNavLink').click(); //auto lipat side bar menu OK
+            $('#logo_image').toggleClass('brand-image');
             lucide.createIcons();
 
             $('#btnNavLink').on('click', function(e) {

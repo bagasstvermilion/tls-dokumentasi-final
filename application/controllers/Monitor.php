@@ -6,7 +6,7 @@ class Monitor extends CI_Controller
     function __construct()
     {
         parent::__construct();
-        $this->load->database();
+        /* $this->load->database();
         $this->load->library('session');
         $this->load->helper('url');
 
@@ -16,7 +16,7 @@ class Monitor extends CI_Controller
                 <span style='color:white;'>Please login first.</span>
                 </div>");
             redirect('login');
-        }
+        } */
     }
 
     public function index()
@@ -36,12 +36,13 @@ class Monitor extends CI_Controller
         $hari_ini = date('Y-m-d');
 
         // Tarik data truk hari ini yang punya loading dock dan belum dicancel
-       $this->db->select('loading_dock, no_antrean, no_polisi, status_loading, nama_sopir');
-        $this->db->where('tanggal', $hari_ini);
+        $this->db->select('loading_dock, no_antrean, no_polisi, status_loading, nama_sopir');
+        //$this->db->where('tanggal', $hari_ini);
         $this->db->where('loading_dock IS NOT NULL');
         $this->db->where('status_loading !=', 'Cancel');
+        $this->db->where('status_loading !=', 'Waiting');
         $this->db->where('is_completed !=', 'yes'); // Truk yang sudah Completed tidak tampil di Monitor TV
-        $this->db->order_by('loading_dock', 'ASC');
+        $this->db->order_by('no_antrean', 'ASC');
         $trucks = $this->db->get('truck_logs')->result_array();
 
         $antrean = [];

@@ -51,7 +51,7 @@ class Cs extends CI_Controller
 		$data = [];
 		$i = 0;
 
-		$sql = "SELECT * from cs_history where tanggal_jadwal=? and SUBSTRING_INDEX(kedatangan_truck, '.', 1)=? and length(item_desc)>0";
+		$sql = "SELECT * from cs_history where no_ticket='$param1' and length(kode_unik)>13";
 		$rs = $this->db->query($sql, [$param1, $param2]);
 		if ($rs->num_rows() > 0) {
 			foreach ($rs->result_array() as $row) {
@@ -94,11 +94,8 @@ class Cs extends CI_Controller
 			$created_by = "";
 		}
 
-		$sql = "WITH cs_historys AS (
-		SELECT csh.tanggal_jadwal, csh.kode_unik, csh.kedatangan_truck, csh.normal_min as normal_min_netto, csh.warning as netto_lebih_dari_berat_ini from cs_history csh where csh.kedatangan_truck not like '%.%' and csh.kedatangan_truck not like '%,%' and length(csh.kedatangan_truck)>0 and csh.kedatangan_truck<>'TOTAL' and length(csh.item_desc)<1
-		and csh.tanggal_jadwal between ? and ?
-		)
-		SELECT cshs.*, tl.* from truck_logs tl, cs_historys cshs where tl.tanggal=cshs.tanggal_jadwal and tl.no_antrean=cshs.kedatangan_truck order by cshs.kedatangan_truck";
+		$sql = "SELECT date(tl.created_at) as tanggal_timbang1, cshs.*, tl.*, cshs.normal_min as normal_min_netto, cshs.warning as netto_lebih_dari_berat_ini from truck_logs tl, cs_history cshs where tl.trans_no=cshs.no_ticket and length(cshs.kode_unik)=13 and date(tl.created_at) between '$param1' and '$param2' order by /*cshs.kedatangan_truck*/ date(tl.created_at)";
+		//echo $sql;
 		$rs = $this->db->query($sql, [$param1, $param2]);
 		if ($rs->num_rows() > 0) {
 			foreach ($rs->result_array() as $row) {
@@ -148,7 +145,9 @@ class Cs extends CI_Controller
 				$rs1 = $this->db->query($sql1, [$row["trans_no1"]]);
 				if ($rs1->num_rows() > 0) {
 					foreach ($rs1->result_array() as $row1) {
-						$row["remarks_wh"] = $row["remarks_wh"] . "<div style=\"border-bottom: 1px solid #ccc;\" class=\"row\" title=\"" . htmlspecialchars($row1["created_by"], ENT_QUOTES, 'UTF-8') . "\">" .  $row1["jamkomen"] . ": " . htmlspecialchars($row1["remarks"], ENT_QUOTES, 'UTF-8') . "</div>";
+						//$row["remarks_wh"] = $row["remarks_wh"] . "<div style=\"border-bottom: 1px solid #ccc;\" class=\"row\" title=\"" . htmlspecialchars($row1["created_by"], ENT_QUOTES, 'UTF-8') . "\">" .  $row1["jamkomen"] . ": " . htmlspecialchars($row1["remarks"], ENT_QUOTES, 'UTF-8') . "</div>";
+
+						$row["remarks_wh"] = $row["remarks_wh"] . "[" . $row1["created_by"] . " " . $row1["jamkomen"] . "] " . htmlspecialchars($row1["remarks"], ENT_QUOTES, 'UTF-8') . "<br>";
 					}
 				}
 
@@ -157,7 +156,7 @@ class Cs extends CI_Controller
 				$rs2 = $this->db->query($sql2, [$row["trans_no1"]]);
 				if ($rs2->num_rows() > 0) {
 					foreach ($rs2->result_array() as $row2) {
-						$row["keterangan_sec"] = $row["keterangan_sec"] . "<div style=\"border-bottom: 1px solid #ccc;\"class=\"row\" title=\"" . htmlspecialchars($row2["created_by"], ENT_QUOTES, 'UTF-8') . "\">" .  $row2["jamkomen"] . ": " . htmlspecialchars($row2["remarks"], ENT_QUOTES, 'UTF-8') . "</div>";
+						$row["keterangan_sec"] = $row["keterangan_sec"] . "[" . $row1["created_by"] . " " . $row1["jamkomen"] . "] " . htmlspecialchars($row1["remarks"], ENT_QUOTES, 'UTF-8') . "<br>";
 					}
 				}
 
@@ -182,11 +181,14 @@ class Cs extends CI_Controller
 	}
 
 
-	public function cs_upload_history_data($param1 = "", $param2 = "", $param3 = "")
+	public function cs_upload_history_data($param1 = "", $param2 = "", $param3 = "", $param4 = "")
 	{
 		$param1 = str_replace("_BLANK_", "", $param1);
 		$param2 = str_replace("_BLANK_", "", $param2);
 		$param3 = str_replace("_BLANK_", "", $param3);
+		if ($param3 == 'Finish_loading') {
+			$param3 = 'Finish Loading';
+		}
 
 		$data = [];
 		$i = 0;
@@ -196,8 +198,23 @@ class Cs extends CI_Controller
 			$created_by = "";
 		}
 
-		$sql = "SELECT * from cs_upload_log where date(upload_at) between ? and ? order by upload_at";
-		$rs = $this->db->query($sql, [$param1, $param2]);
+		$sql = "SELECT * FROM (SELECT REPLACE(cs.tanggal_jadwal, '-', '.') as cs_plandate, cs.kode_unik, cs.kedatangan_truck, cs.nama_customer, /*cs.item_desc,*/ cs.status as loading_status, cs.created_by as upload_by, left(REPLACE(cs.created_at, '-', '.'),16) as upload_at, tl.no_polisi , cs.no_ticket, cs.iduploadlog, cul.filename, 
+left(REPLACE(tl.loading_at, '-', '.'),16) as loading_at, left(REPLACE(tl.finish_at, '-', '.'),16) as finish_loading_at, left(REPLACE(tl.completed_at, '-', '.'),16) as done_at, tl.is_completed  
+from cs_history cs left join truck_logs tl on cs.no_ticket = tl.trans_no 
+left join cs_upload_log cul on cul.id=cs.iduploadlog 
+where length(cs.kedatangan_truck)>2 and length(cs.kode_unik)>13 and date(cs.tanggal_jadwal) between '$param1' and '$param2' $param4 
+CASE 
+        WHEN cs.status = 'Loading' and tl.is_completed <> 'yes' THEN 'Loading'
+        WHEN cs.status = 'Waiting' THEN 'Waiting'
+        WHEN cs.status = 'Finish' and tl.is_completed <> 'yes' THEN 'Finish Loading'
+        WHEN cs.status = 'Finish' and tl.is_completed = 'yes' THEN 'Done'
+        /*ELSE cs.status*/ 
+    END LIKE '%$param3%' 
+group by cs.nama_customer, cs.kode_unik 
+/*order by cs.kode_unik*/
+) as VT where length(kode_unik)>13 order by kode_unik";
+		//echo $sql;
+		$rs = $this->db->query($sql);
 		if ($rs->num_rows() > 0) {
 			foreach ($rs->result_array() as $row) {
 
@@ -207,6 +224,24 @@ class Cs extends CI_Controller
 
 				$row["filename"] = '<a title="Download" href="' . base_url() . 'uplod/excel/' . $row["filename"] . '">' . $row["filename"] . '</a>';
 
+				if ($row["loading_status"] == "Waiting") {
+					$row["loading_status"] = '<span class="badge badge-warning">Waiting</span>';
+					//
+				} elseif ($row["is_completed"] == "yes") {
+					$row["loading_status"] = '<span class="badge badge-success">Done</span>';
+					//
+				} elseif ($row["loading_status"] == "Loading") {
+					$row["loading_status"] = '<span class="badge badge-info">Loading</span>';
+					//
+				} elseif ($row["loading_status"] == "Finish") {
+					$row["loading_status"] = '<span class="badge badge-primary">Finish Loading</span>';
+					//
+				} elseif ($row["loading_status"] == "Cancel") {
+					$row["loading_status"] = '<span class="badge badge-danger">Cancel</span>';
+					//
+				} else {
+					$row["loading_status"] = '<span class="badge bg-dark">' . $row["loading_status"] . '</span>';
+				}
 
 				//$row["clp"] = $clp; //tambah key dan value ke variabel array asosiatif -> $row / tambah kolom baru di data tabel
 
@@ -324,12 +359,65 @@ class Cs extends CI_Controller
 			// Ubah menjadi format Baru: Tahun-Bulan-Hari
 			$tanggal_jadwal = $date->format('Y-m-d');
 
+			$username = $this->session->userdata('username');
+
+			/* $query = $this->db->query("SELECT DISTINCT status FROM cs_history WHERE tanggal_jadwal='$tanggal_jadwal' and status <> 'Waiting'");
+			if ($query->num_rows() > 0) {
+				// Data ditemukan
+				$this->session->set_flashdata("msg", "<div class='alert bg-danger' role='alert'>
+			    <a href='#' class='close' data-dismiss='alert' aria-label='close'>&times;</a>
+			    <span style='color:white;'>Data CS Tanggal $tanggal sedang dalam proses, data tidak dapat di upload ulang ! </span></div>");
+
+				redirect('cs/cs_upload_frm');
+
+				exit();
+			} */
+
 			//echo $tanggal_jadwal;
 			//exit();
 
+			// ══════════════════════════════════════════════════════════
+			// Simpan HASIL KERJA LAPANGAN sebelum data lama dihapus.
+			//
+			// Upload ulang boleh memperbarui data RENCANA dari Excel, tapi tidak
+			// boleh menghapus apa yang sudah dikerjakan warehouse. status_tracking
+			// biasanya kosong di Excel, dan kolom remark bahkan tidak ikut di-INSERT
+			// sama sekali — jadi tanpa penyelamatan ini, satu kali upload ulang
+			// untuk plan date yang sedang berjalan akan melenyapkan seluruh status
+			// loading dan catatan warehouse hari itu.
+			//
+			// Dicocokkan lewat kedatangan_truck (termasuk pecahan seperti 1.1, 1.2).
+			//
+			// CATATAN: nilai kedatangan_truck TIDAK unik — satu nomor bisa muncul
+			// di beberapa baris item. Snapshot di bawah karena itu menyimpan satu
+			// nilai per nomor, dan saat dipulihkan nilai itu diterapkan ke semua
+			// baris bernomor sama. Itu justru benar, karena _push_to_cs() di
+			// Warehouse memang menulis status & remark yang sama ke seluruh baris
+			// yang cocok (kedatangan_truck = antrean ATAU LIKE 'antrean.%').
+			// ══════════════════════════════════════════════════════════
+			$kerja_lama = [];
+			$baris_lama = $this->db->select('kedatangan_truck, status_tracking, remark')
+				->where('tanggal_jadwal', $tanggal_jadwal)
+				->get('cs_history')->result_array();
+
+			foreach ($baris_lama as $r) {
+				$kunci = trim((string) $r['kedatangan_truck']);
+				if ($kunci === '') {
+					continue;
+				}
+				// Hanya simpan yang benar-benar berisi — tidak perlu memulihkan yang kosong
+				if (empty($r['status_tracking']) && empty($r['remark'])) {
+					continue;
+				}
+				$kerja_lama[$kunci] = [
+					'status_tracking' => $r['status_tracking'],
+					'remark'          => $r['remark'],
+				];
+			}
+
 			//kalau ada data hapus dulu replace dengan yang baru
-			$this->db->query("DELETE from cs_upload_log where plandate=?", [$tanggal_jadwal]);
-			$this->db->query("DELETE from cs_history where tanggal_jadwal=?", [$tanggal_jadwal]);
+			//$this->db->query("DELETE from cs_upload_log where plandate=?", [$tanggal_jadwal]);
+			//$this->db->query("DELETE from cs_history where tanggal_jadwal=?", [$tanggal_jadwal]);
 
 			$this->db->query("INSERT into cs_upload_log(filename, upload_by, plandate) values(?, ?, ?)", [$filename, $username, $tanggal_jadwal]);
 
@@ -337,7 +425,7 @@ class Cs extends CI_Controller
 
 			$iduploadlog = $this->db->insert_id();
 
-
+			$n = 0;
 			for ($i = 5; $i < count($sheetData); $i++) //baca baris data excel dari baris ke 1, baris ke 0 adalah header di excel
 			{
 				//hanya row yg ada data yg di proses
@@ -352,8 +440,25 @@ class Cs extends CI_Controller
 					); */
 
 					//$tanggal_jadwal = $sheetData[1]['0']; //'2026-06-09';//$sheetData[$i]['0'];
-					$kode_unik = $tanggal_jadwal . "-" . $sheetData[$i]['0'];
-					$kedatangan_truck = $sheetData[$i]['0'];
+					//$kode_unik = $tanggal_jadwal . "-" . $sheetData[$i]['0'];
+					//$kedatangan_truck = $sheetData[$i]['0'];
+
+					$nilai = trim($sheetData[$i]['0']);
+
+					if (strpos($nilai, '.') !== false) {
+						$nilai = implode('.', array_map(function ($part) {
+							return is_numeric($part) ? str_pad($part, 2, '0', STR_PAD_LEFT) : $part;
+						}, explode('.', $nilai)));
+					} else {
+						$nilai = is_numeric($nilai)
+							? str_pad($nilai, 2, '0', STR_PAD_LEFT)
+							: $nilai;
+					}
+
+					$kode_unik = $tanggal_jadwal . "_" . $nilai;
+					$n = $n + 1;
+					$kode_unik1 = $kode_unik  . "_" . str_pad($n, 2, '0', STR_PAD_LEFT);
+					$kedatangan_truck = $nilai;
 
 					if (strlen($sheetData[$i]['1']) > 0) {
 						$nama_customer = $sheetData[$i]['1'];
@@ -421,13 +526,44 @@ class Cs extends CI_Controller
 
 					//array_push($data, $datas); //untuk insert batch ini sudah OKE
 
-					$sql = "INSERT INTO cs_history(iduploadlog, tanggal_jadwal, kode_unik, kedatangan_truck, nama_customer, area, urutan_bongkar, item_desc, weight, color, pattern_nose, qty_box_pallet, qty_pcs, qty_box_pallet_total, status_produk, waktu_muat, status_tracking, berat_total, berat_box, berat_isi_truck, normal_min, normal_max, toleransi_min, toleransi_max, warning) values(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+					//jika sehari bisa upload lebih dari 1x, maka insert kode unik yg belum existing saja
+					//$query = $this->db->query("SELECT kode_unik FROM cs_history WHERE kode_unik1='$kode_unik1'");
+					//if ($query->num_rows() <= 0) {
+
+					$sql = "INSERT INTO cs_history(kode_unik1, created_by, iduploadlog, tanggal_jadwal, kode_unik, kedatangan_truck, nama_customer, area, urutan_bongkar, item_desc, weight, color, pattern_nose, qty_box_pallet, qty_pcs, qty_box_pallet_total, status_produk, waktu_muat, status_tracking, berat_total, berat_box, berat_isi_truck, normal_min, normal_max, toleransi_min, toleransi_max, warning) values(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 					$this->db->query($sql, [
-						$iduploadlog, $tanggal_jadwal, $kode_unik, $kedatangan_truck, $nama_customer, $area, $urutan_bongkar, $item_desc, $weight, $color, $pattern_nose, $qty_box_pallet, $qty_pcs, $qty_box_pallet_total, $status_produk, $waktu_muat, $status_tracking, $berat_total, $berat_box, $berat_isi_truck, $normal_min, $normal_max, $toleransi_min, $toleransi_max, $warning
+						$kode_unik1,
+						$username,
+						$iduploadlog,
+						$tanggal_jadwal,
+						$kode_unik,
+						$kedatangan_truck,
+						$nama_customer,
+						$area,
+						$urutan_bongkar,
+						$item_desc,
+						$weight,
+						$color,
+						$pattern_nose,
+						$qty_box_pallet,
+						$qty_pcs,
+						$qty_box_pallet_total,
+						$status_produk,
+						$waktu_muat,
+						$status_tracking,
+						$berat_total,
+						$berat_box,
+						$berat_isi_truck,
+						$normal_min,
+						$normal_max,
+						$toleransi_min,
+						$toleransi_max,
+						$warning
 					]);
 
 
 					$afftectedRows = $afftectedRows + $this->db->affected_rows();
+					//}
 				}
 			}
 
@@ -435,9 +571,38 @@ class Cs extends CI_Controller
 
 			//$id = $this->db->insert_id();
 
+			// ══════════════════════════════════════════════════════════
+			// Kembalikan status & catatan warehouse ke baris yang bersesuaian.
+			// Baris yang hilang dari Excel baru diabaikan begitu saja — kalau
+			// truknya sudah tidak ada di rencana, catatannya memang tidak
+			// punya tempat lagi.
+			// ══════════════════════════════════════════════════════════
+			$dipulihkan = 0;
+			foreach ($kerja_lama as $kunci => $nilai) {
+				$set = [];
+				if (!empty($nilai['status_tracking'])) {
+					$set['status_tracking'] = $nilai['status_tracking'];
+				}
+				if (!empty($nilai['remark'])) {
+					$set['remark'] = $nilai['remark'];
+				}
+				if (empty($set)) {
+					continue;
+				}
+
+				$this->db->where('tanggal_jadwal', $tanggal_jadwal);
+				$this->db->where('kedatangan_truck', $kunci);
+				$this->db->update('cs_history', $set);
+				$dipulihkan += $this->db->affected_rows();
+			}
+
+			$info_pulih = $dipulihkan > 0
+				? "<br>Status & remark warehouse dipertahankan: " . $dipulihkan . " baris"
+				: "";
+
 			$this->session->set_flashdata("msg", "<div class='alert bg-success' role='alert'>
 			    <a href='#' class='close' data-dismiss='alert' aria-label='close'>&times;</a>
-			    <span style='color:white;'>" . $str . "<br>afftectedRows " . $afftectedRows . "</span>
+			    <span style='color:white;'>" . $str . "<br>afftectedRows " . $afftectedRows . $info_pulih . "</span>
 			    </div>");
 
 			/* $this->session->set_flashdata("msg", "<div class='alert bg-success' role='alert'>
